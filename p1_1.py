@@ -1,5 +1,5 @@
 import pandas as pd
-from scipy.stats import shapiro, kstest, levene, kruskal, chi2_contingency
+from scipy.stats import shapiro, kstest, levene, kruskal, chi2_contingency, mannwhitneyu, spearmanr
 
 try:
     import scikit_posthocs as sp
@@ -40,22 +40,26 @@ def p1_1():
     print(df.head())
     print()
 
-    print("1. Шапиро–Уилка")
-    print(shapiro(df["norm_cases"]))
-    print()
 
-    print("2. Колмогоров–Смирнов")
-    z = (df["norm_cases"] - df["norm_cases"].mean()) / df["norm_cases"].std(ddof=1)
-    print(kstest(z, "norm"))
-    print()
 
-    print("3. Левен")
-    print(levene(*groups))
-    print()
-
-    print("4. Краскел–Уоллис")
+    print("1. Краскел–Уоллис")
     print(kruskal(*groups))
     print()
+    print()
+    print("2. Хи-квадрат Пирсона")
+    df["cases_group"] = pd.qcut(df["norm_cases"], q=3, labels=["Low", "Medium", "High"], duplicates="drop")
+    table = pd.crosstab(df["subregion"], df["cases_group"]).reindex(order)
+    print(table)
+    print()
+    print(chi2_contingency(table))
+    print("3. Манна–Уитни (попарно, первые 2 группы)")
+    g1 = groups[0]
+    g2 = groups[1]
+    print(mannwhitneyu(g1, g2, alternative='two-sided'))
+    print()
+
+    print("4. Спирмен (cases vs norm_cases)")
+    print(spearmanr(df["cases"], df["norm_cases"]))
 
     print("5. Данн")
     if sp is None:
@@ -66,10 +70,15 @@ def p1_1():
         dunn = dunn.reindex(index=order, columns=order)
         print(dunn)
     print()
-
-    print("6. Хи-квадрат Пирсона")
-    df["cases_group"] = pd.qcut(df["norm_cases"], q=3, labels=["Low", "Medium", "High"], duplicates="drop")
-    table = pd.crosstab(df["subregion"], df["cases_group"]).reindex(order)
-    print(table)
+    print("6. Шапиро–Уилка")
+    print(shapiro(df["norm_cases"]))
     print()
-    print(chi2_contingency(table))
+
+    print("7. Колмогоров–Смирнов")
+    z = (df["norm_cases"] - df["norm_cases"].mean()) / df["norm_cases"].std(ddof=1)
+    print(kstest(z, "norm"))
+    print()
+
+    print("8. Левен")
+    print(levene(*groups))
+    print()
